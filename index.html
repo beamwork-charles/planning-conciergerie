@@ -745,8 +745,10 @@ function render() {
 function renderHeader() { document.getElementById('period-label').textContent = `${MONTHS_FR[currentMonth]} ${currentYear}`; }
 function renderStatusLine() {
   const first = new Date(currentYear, currentMonth, 1), last = new Date(currentYear, currentMonth + 1, 0);
+  // Jours travaillés seulement : le 01/01/2027, férié, termine les vacances de Noël mais janvier se
+  // travaille entièrement en horaires normaux (TB3 8h30-18h, TB4 9h-17h)
   let reducedInMonth = false;
-  for (let d = new Date(first); d <= last; d.setDate(d.getDate()+1)) if (isReducedFor(d,'TB3') || isReducedFor(d,'TB4')) { reducedInMonth = true; break; }
+  for (let d = new Date(first); d <= last; d.setDate(d.getDate()+1)) if (isWorkday(d) && (isReducedFor(d,'TB3') || isReducedFor(d,'TB4'))) { reducedInMonth = true; break; }
   document.getElementById('status-line').innerHTML = reducedInMonth
     ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold">🕘 Horaires réduits ce mois</span>` : '';
 }
