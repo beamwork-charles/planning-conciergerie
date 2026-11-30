@@ -150,8 +150,7 @@ const ABSENCES = {
     // 18/11 : journée entière, Dynah prend son shift du matin (remplacement automatique).
     // 25/11 : Chiara est du soir → elle fait 15h-19h, Cédric (8h-16h) couvre le matin.
     '2026-11-17': { type: 'CP', half: 'aprem' }, '2026-11-18': 'CP', '2026-11-25': { type: 'CP', half: 'matin' },
-    // CP jeudi 31/12 (1 jour ouvré). Chiara étant seule à TB4 depuis le 21/12, un renfort (Dynah) tient
-    // TB4 en 9h-17h ce jour-là (remplacement automatique).
+    // CP jeudi 31/12 (1 jour ouvré). Cédric la remplace à TB4 en 9h-17h (voir OVERRIDES).
     '2026-12-31': 'CP'
   },
   Cédric:  {
@@ -375,6 +374,13 @@ const OVERRIDES = {
       morning: { person: 'Dynah',  substituteFor: 'Cédric' },
       evening: { person: 'Cédric', substituteFor: 'Chiara' }
     }
+  },
+  // 31/12 (horaires réduits, 9h-17h) : Chiara en CP. Cédric repasse sur TB4 à sa place, plutôt que le
+  // renfort automatique (Dynah) ; Émilie assure donc seule TB3. Les deux bâtiments sont fixés, sinon
+  // Cédric resterait aussi compté sur TB3.
+  '2026-12-31': {
+    TB3: { slots: [ { person: 'Emilie' } ] },
+    TB4: { slots: [ { person: 'Cédric', substituteFor: 'Chiara' } ] }
   }
 };
 
