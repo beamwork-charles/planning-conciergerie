@@ -964,8 +964,10 @@ function renderOffRows(building, dateStr) {
   if (!absent.length) return '';
   return absent.map(p => {
     const meta = COLLABORATORS[p];
-    return `<div class="off-row clr-${meta.color}" title="${meta.shortName} — absent ce jour">
-      <span class="off-dot"></span><span class="off-name">${meta.shortName}</span><span class="off-tag">OFF</span></div>`;
+    // Absence dont on ne sait pas encore comment la pointer (type 'OFF') : « ? » au lieu de « OFF »
+    const unsure = absenceType(p, dateStr) === 'OFF';
+    return `<div class="off-row clr-${meta.color}" title="${meta.shortName} — ${unsure ? 'absence à préciser' : 'absent ce jour'}">
+      <span class="off-dot"></span><span class="off-name">${meta.shortName}</span><span class="off-tag">${unsure ? '?' : 'OFF'}</span></div>`;
   }).join('');
 }
 function renderShiftBar(shift, label) {

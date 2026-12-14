@@ -220,7 +220,10 @@ function dayCode(person, dateStr) {
   return { code: e ? e.type : 'P', half: e ? e.half : null };
 }
 // Libellé de case : « ½CP » pour une demi-journée (l'autre moitié est travaillée)
-const cellLabel = st => st.half ? `½${st.code}` : st.code;
+// Libellé affiché d'un code : l'absence à préciser ('OFF') s'affiche « ? » (case, légende, PDF)
+const CODE_DISPLAY = { OFF: '?' };
+const codeText = code => CODE_DISPLAY[code] || code;
+const cellLabel = st => st.half ? `½${codeText(st.code)}` : codeText(st.code);
 
 // ----- Comptage -----
 function sumExtra(person, month) {
@@ -523,7 +526,7 @@ function renderLegend() {
   for (const code of CODE_ORDER) {
     if (!codes.has(code)) continue;
     const s = CODE_STYLE[code];
-    html += `<span class="legend-chip"><span class="legend-box" style="background:${s.bg};color:${s.fg}">${code}</span>${POINTAGE_LABELS[code]}</span>`;
+    html += `<span class="legend-chip"><span class="legend-box" style="background:${s.bg};color:${s.fg}">${codeText(code)}</span>${POINTAGE_LABELS[code]}</span>`;
   }
   if (hasHalf) html += `<span class="legend-chip"><span class="legend-box" style="background:linear-gradient(135deg, ${CODE_STYLE.P.bg} 50%, ${CODE_STYLE.CP.bg} 50%);color:${CODE_STYLE.CP.fg}">½</span>Demi-journée (0,5 j)</span>`;
   if (hasExtra) html += `<span class="legend-chip"><span class="legend-box" style="background:#fff;color:#b45309;border-color:#fcd34d">+h</span>Heures supp.</span>`;
@@ -626,7 +629,7 @@ function drawPdfLegend(doc, x0, y0, maxRight) {
   const items = [];
   for (const code of CODE_ORDER) if (mc.codes.has(code)) {
     const s = CODE_STYLE[code];
-    items.push({ box: code, label: POINTAGE_LABELS[code], bg: hexRgb(s.bg), fg: hexRgb(s.fg) });
+    items.push({ box: codeText(code), label: POINTAGE_LABELS[code], bg: hexRgb(s.bg), fg: hexRgb(s.fg) });
   }
   if (mc.hasHalf) items.push({ box: '½', label: 'Demi-journée (0,5 j)', bg: hexRgb(CODE_STYLE.CP.bg), fg: hexRgb(CODE_STYLE.CP.fg) });
   if (mc.hasExtra) items.push({ box: '+h', label: 'Heures supp.', bg: [255,255,255], fg: [180,83,9], border: [252,211,77] });
