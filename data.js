@@ -138,7 +138,11 @@ const ABSENCES = {
     '2026-08-10': 'CP', '2026-08-11': 'CP', '2026-08-12': 'CP', '2026-08-13': 'CP', '2026-08-14': 'CP',
     // CP 22 → 23/10 (2 jours ouvrés, jeudi et vendredi). Elle travaille bien les 20 et 21/10.
     // (Ses CP des 28 et 29/12 sont retirés : son contrat s'arrête le 16/12, voir COLLABORATORS.)
-    '2026-10-22': 'CP', '2026-10-23': 'CP'
+    '2026-10-22': 'CP', '2026-10-23': 'CP',
+    // Absente vendredi 11/12 et lundi 14 → mercredi 16/12 (son dernier jour) : 4 jours ouvrés, remplacée
+    // par les renforts. Codés en AM, À CONFIRMER : nature de l'absence non précisée. Un AM ne touche pas
+    // au solde de CP payé au solde de tout compte ; à recoder en 'CP' ou 'ABI' si c'est le cas.
+    '2026-12-11': 'AM', '2026-12-14': 'AM', '2026-12-15': 'AM', '2026-12-16': 'AM'
   },
   Chiara:  {
     '2026-07-24': 'CP', '2026-09-07': 'CP', '2026-09-08': 'CP', '2026-09-09': 'CP', '2026-09-10': 'CP', '2026-09-11': 'CP',
