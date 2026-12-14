@@ -113,6 +113,8 @@ const MIN_Y = 2026, MIN_M = 5;                 // juin 2026 = premier mois visib
 //               | 'PACS' (congé pour événement familial — PACS, non décompté des CP/RTT)
 //               | 'CSUP' (congé supplémentaire offert par l'employeur — hors compteurs CP et RTT.
 //                 Ne pas confondre avec 'CS', le congé SANS SOLDE.)
+//               | 'OFF' (absence dont on ne sait pas encore comment la pointer — hors compteurs CP et RTT.
+//                 À requalifier (CP, AM, ABI…) dès que la nature est connue.)
 // RTT réservé à Charles. Une absence en chaîne ('CP') = la personne ne travaille pas ce jour.
 // DEMI-JOURNÉE : objet { type, half } à la place de la chaîne, ex. { type: 'CP', half: 'aprem' }.
 //   half = la moitié POSÉE (non travaillée) : 'matin' ou 'aprem'. Décomptée 0,5 j dans les compteurs.
@@ -140,9 +142,9 @@ const ABSENCES = {
     // (Ses CP des 28 et 29/12 sont retirés : son contrat s'arrête le 16/12, voir COLLABORATORS.)
     '2026-10-22': 'CP', '2026-10-23': 'CP',
     // Absente vendredi 11/12 et lundi 14 → mercredi 16/12 (son dernier jour) : 4 jours ouvrés, remplacée
-    // par les renforts. Codés en AM, À CONFIRMER : nature de l'absence non précisée. Un AM ne touche pas
-    // au solde de CP payé au solde de tout compte ; à recoder en 'CP' ou 'ABI' si c'est le cas.
-    '2026-12-11': 'AM', '2026-12-14': 'AM', '2026-12-15': 'AM', '2026-12-16': 'AM'
+    // par les renforts. Codés 'OFF' : on ne sait pas encore comment les pointer (CP, AM, ABI…). Rien n'est
+    // décompté en attendant ; à requalifier dès que la nature de l'absence est connue.
+    '2026-12-11': 'OFF', '2026-12-14': 'OFF', '2026-12-15': 'OFF', '2026-12-16': 'OFF'
   },
   Chiara:  {
     '2026-07-24': 'CP', '2026-09-07': 'CP', '2026-09-08': 'CP', '2026-09-09': 'CP', '2026-09-10': 'CP', '2026-09-11': 'CP',
@@ -214,7 +216,8 @@ const POINTAGE_LABELS = {
   ABI: 'Absence injustifiée',
   CS:  'Congé sans solde',
   CSUP:'Congé supplémentaire (employeur)',
-  PACS:'Congé PACS'
+  PACS:'Congé PACS',
+  OFF: 'Absence à préciser'
 };
 
 // ===== Cumuls CP / RTT =====
