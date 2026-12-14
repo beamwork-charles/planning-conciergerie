@@ -191,9 +191,10 @@ const ABSENCES = {
     '2026-09-21': 'CSUP', '2026-09-22': 'CSUP', '2026-09-23': 'CSUP', '2026-09-24': 'CSUP', '2026-09-25': 'CSUP',
     // 28/09 → 02/10 : RTT (10 RTT posés à ce stade, il en restait 3 à placer avant le 31/12).
     '2026-09-28': 'RTT', '2026-09-29': 'RTT', '2026-09-30': 'RTT', '2026-10-01': 'RTT', '2026-10-02': 'RTT',
-    // Fêtes : off les 23, 24 et 28/12 (3 jours ouvrés ; il travaille finalement le 22/12).
-    // Les 3 derniers RTT 2026 : 13/13 posés, rien de perdu au 31/12, aucun CP consommé.
-    '2026-12-23': 'RTT', '2026-12-24': 'RTT', '2026-12-28': 'RTT',
+    // Fêtes : off les 24, 28 et 31/12 (3 jours ouvrés ; il travaille les 22 et 23/12).
+    // Les 3 derniers RTT 2026 : 13/13 posés, aucun CP consommé. Les RTT non pris sont perdus au 1er janvier
+    // (vérifié sur ses bulletins déc. 2025 → janv. 2026) ; la paie en compte 12,96 au 31/12, d'où ~-0,04.
+    '2026-12-24': 'RTT', '2026-12-28': 'RTT', '2026-12-31': 'RTT',
     // Off du lundi 08 au dimanche 21/03/2027 : 10 jours ouvrés (aucun férié). Même règle qu'en 2026 :
     // RTT à hauteur de ce qui est acquis (15 j en 2027, soit 3,75 fin mars) → 3 RTT les 08-10/03,
     // puis 7 CP : le 1er solde sa poche N-1 (1 j, expire au 31/05/2027), les 6 autres sur la poche N.
