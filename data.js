@@ -142,9 +142,8 @@ const ABSENCES = {
     // (Ses CP des 28 et 29/12 sont retirés : son contrat s'arrête le 16/12, voir COLLABORATORS.)
     '2026-10-22': 'CP', '2026-10-23': 'CP',
     // Absente vendredi 11/12 et lundi 14 → mercredi 16/12 (son dernier jour) : 4 jours ouvrés, remplacée
-    // par les renforts. Codés 'OFF' : on ne sait pas encore comment les pointer (CP, AM, ABI…). Rien n'est
-    // décompté en attendant ; à requalifier dès que la nature de l'absence est connue.
-    '2026-12-11': 'OFF', '2026-12-14': 'OFF', '2026-12-15': 'OFF', '2026-12-16': 'OFF'
+    // par les renforts. CP les 11 et 14/12 (déduits de son solde de départ), arrêt maladie les 15 et 16/12.
+    '2026-12-11': 'CP', '2026-12-14': 'CP', '2026-12-15': 'AM', '2026-12-16': 'AM'
   },
   Chiara:  {
     '2026-07-24': 'CP', '2026-09-07': 'CP', '2026-09-08': 'CP', '2026-09-09': 'CP', '2026-09-10': 'CP', '2026-09-11': 'CP',
