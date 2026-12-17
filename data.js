@@ -142,6 +142,21 @@ function orgFor(dateStr) {
   }
   return org;
 }
+// ===== Pauses déjeuner (organisation à 3, à partir du 21/12/2026) =====
+// Pauses décalées d'1 h pour qu'aucun bâtiment ne reste vide ; la personne de TB3 au shift 10h-18h relève
+// ensuite TB4 pendant la pause de son concierge, puis revient à TB3 vers 14h45. Affiché jour par jour dans
+// l'infobulle « i » du planning, avec les noms du jour (remplaçants compris). En horaires réduits (9h-17h),
+// les rôles « matin » et « 10h-18h » de TB3 suivent la rotation de la semaine (voir ORGANISATION).
+// Blocage (une seule personne à TB3, donc personne pour relever TB4) : comme d'habitude, Dynah prend le
+// rôle manquant (remplace à TB3 pendant la pause, puis relève TB4), ou Charles si Dynah n'est pas libre.
+const LUNCH = {
+  since:  '2026-12-21',
+  matin:  '11h30-12h30',   // TB3, shift du matin
+  soir:   '12h30-13h30',   // TB3, shift 10h-18h…
+  releve: '13h30-14h30',   // …qui relève ensuite TB4 sur ce créneau
+  tb4:    '13h30-14h30'    // TB4, pendant la relève
+};
+
 function conciergesOf(building, dateStr) { return orgFor(dateStr)[building].concierges; }
 // Bâtiment d'un concierge à une date (null pour un renfort ou une personne hors organisation)
 function buildingOf(person, dateStr) {

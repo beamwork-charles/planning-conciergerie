@@ -109,6 +109,22 @@
   @keyframes santa-oh { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-4px); } }
   @media (prefers-reduced-motion: reduce) { .santa-bubble span { animation: none; } .santa-bubble { transition: none; } }
 
+  /* Pauses déjeuner : petit « i » dans l'en-tête du jour + une infobulle commune (voir lunchPlanText) */
+  .lunch-i {
+    width: 16px; height: 16px; padding: 0; flex-shrink: 0; border-radius: 50%;
+    border: 1.5px solid #94a3b8; background: #fff; color: #475569; cursor: help;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: italic 800 10px/1 Georgia, "Times New Roman", serif;
+  }
+  .lunch-i:hover, .lunch-i[aria-expanded="true"] { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+  .lunch-tip {
+    position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 16px)); padding: 9px 12px;
+    border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 12px; line-height: 1.5;
+    box-shadow: 0 12px 32px rgba(15,23,42,.3); pointer-events: none;
+  }
+  .lunch-tip b { display: block; margin-bottom: 3px; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+  @media print { .lunch-i, .lunch-tip { display: none !important; } }
+
   /* Jour de l'An : ciel de nuit, feu d'artifice (canvas, voir startFireworks) et « Bonne année ! » */
   .calendar-grid .day-cell.has-fireworks {
     background: radial-gradient(120% 90% at 50% 112%, #3b2f8f 0%, #1e1b4b 45%, #0b1026 100%);
@@ -505,6 +521,9 @@
 
 <button id="fab-top" class="fab-top no-print" aria-label="Revenir en haut">↑</button>
 
+<!-- Infobulle des pauses déjeuner (une seule, positionnée sur le « i » survolé ou touché) -->
+<div id="lunch-tip" class="lunch-tip" role="tooltip" hidden></div>
+
 <!-- Leave request modal -->
 <div id="leave-modal" class="modal-backdrop hidden">
   <div class="modal-card">
@@ -772,6 +791,68 @@ function renderCalendar() {
   container.innerHTML = html;
   mountSantas(container);
   mountFireworks(container);
+  hideLunch();
+}
+
+// ----- Pauses déjeuner : infobulle « i » sur chaque jour travaillé (règle LUNCH dans data.js) -----
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Renfort libre ce jour-là (ni absent, ni déjà sur un shift) : Dynah d'abord, sinon Charles
+function freeRenfort(sch) {
+  const busy = new Set();
+  for (const b of ['TB3', 'TB4']) {
+    const blk = sch[b];
+    (blk.slots || [blk.morning, blk.evening]).forEach(s => s && s.person && busy.add(s.person));
+  }
+  return ['Dynah', 'Charles'].find(p => !isAbsent(p, sch.date) && !busy.has(p)) || null;
+}
+function lunchPlanText(sch, date) {
+  if (sch.off || sch.date < LUNCH.since) return '';
+  const span = k => LUNCH[k].replace('-', ' – ');
+  const fromTo = k => { const [a, b] = LUNCH[k].split('-'); return `de ${a} à ${b}`; };
+  const tb4 = sch.TB4.slots && sch.TB4.slots.length === 1 ? sch.TB4.slots[0] : null;
+  // Rôles de TB3 : m = shift du matin (pause la 1re), e = shift 10h-18h (pause puis relève de TB4)
+  let m = null, e = null;
+  if (!sch.TB3.slots) { m = sch.TB3.morning; e = sch.TB3.evening; }
+  else if (sch.TB3.slots.length === 2) {
+    // Horaires réduits : rôles selon la rotation de la semaine
+    const org = orgFor(sch.date), first = org.TB3.morningFirst ?? (getWeekParity(date) === 0);
+    const matin = first ? org.TB3.concierges[0] : org.TB3.concierges[1];
+    const [a, b] = sch.TB3.slots;
+    [m, e] = (b.person === matin || b.substituteFor === matin) ? [b, a] : [a, b];
+  } else if (sch.TB3.slots.length === 1) m = sch.TB3.slots[0];
+  if (!m || !m.person || !tb4 || !tb4.person) return '';
+  const lines = ['Pauses déj', `${SN(m.person)} : ${span('matin')}`];
+  if (e && e.person) {
+    lines.push(`${SN(e.person)} : ${span('soir')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`);
+  } else {
+    // Blocage : une seule personne à TB3 → le renfort prend le rôle manquant
+    const r = freeRenfort(sch);
+    lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`
+                 : `⚠ Pas de renfort libre pour relever TB4`);
+  }
+  lines.push(`${SN(tb4.person)} : ${span('tb4')}`);
+  if ([m, e, tb4].some(s => s && s.halfOff)) lines.push('⚠ Demi-journée ce jour-là : pauses à adapter');
+  return lines.join('\n');
+}
+// Une seule infobulle pour tout le calendrier (les cases coupent ce qui dépasse) : survol, focus ou toucher
+let lunchBtn = null, lunchPinned = false;
+function showLunch(btn) {
+  const tip = document.getElementById('lunch-tip');
+  const [title, ...rest] = btn.dataset.tip.split('\n');
+  tip.innerHTML = `<b>${escAttr(title)}</b>` + rest.map(l => `<div>${escAttr(l)}</div>`).join('');
+  tip.hidden = false;
+  if (lunchBtn && lunchBtn !== btn) lunchBtn.setAttribute('aria-expanded', 'false');
+  lunchBtn = btn; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  const left = Math.min(Math.max(8, r.right - tw), window.innerWidth - tw - 8);
+  const top = r.bottom + 6 + th > window.innerHeight - 8 ? r.top - th - 6 : r.bottom + 6;
+  tip.style.left = left + 'px'; tip.style.top = Math.max(8, top) + 'px';
+}
+function hideLunch() {
+  const tip = document.getElementById('lunch-tip');
+  if (tip) tip.hidden = true;
+  if (lunchBtn) lunchBtn.setAttribute('aria-expanded', 'false');
+  lunchBtn = null; lunchPinned = false;
 }
 
 // Père Noël du 25/12 : animation Lottie (santa-unicorn.json), montée par mountSantas après chaque rendu
@@ -925,6 +1006,8 @@ function renderDayCell(date, isCurrent, isToday) {
   if (isToday) html += `<span class="pill pill-today">Aujourd'hui</span>`;
   if (sch.reduced && !sch.isWeekend && !sch.holiday) html += `<span class="pill pill-reduced">9h–17h</span>`;
   if (sch.holiday) html += `<span class="pill pill-holiday">Férié</span>`;
+  const lunch = lunchPlanText(sch, date);
+  if (lunch) html += `<button type="button" class="lunch-i" data-tip="${escAttr(lunch)}" aria-label="Pauses déjeuner du jour">i</button>`;
   html += `</div></div>`;
 
   const msg = DAY_MESSAGES[sch.date];
@@ -1343,6 +1426,21 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') legendPop.
 // ----- UX : swipe gauche/droite pour changer de mois (tactile) -----
 let touchX = null, touchY = null;
 const calEl = document.getElementById('calendar');
+// Infobulle des pauses déjeuner : survol (ordinateur), toucher ou clic (épinglée), clavier
+calEl.addEventListener('mouseover', (e) => { const b = e.target.closest('.lunch-i'); if (b && !lunchPinned && b !== lunchBtn) showLunch(b); });
+calEl.addEventListener('mouseout', (e) => { const b = e.target.closest('.lunch-i'); if (b && !lunchPinned && !b.contains(e.relatedTarget)) hideLunch(); });
+calEl.addEventListener('click', (e) => {
+  const b = e.target.closest('.lunch-i'); if (!b) return;
+  e.stopPropagation();
+  if (lunchPinned && lunchBtn === b) { hideLunch(); return; }
+  showLunch(b); lunchPinned = true;
+});
+calEl.addEventListener('focusin', (e) => { const b = e.target.closest?.('.lunch-i'); if (b && b !== lunchBtn) showLunch(b); });
+calEl.addEventListener('focusout', (e) => { if (e.target.closest?.('.lunch-i') && !lunchPinned) hideLunch(); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.lunch-i')) hideLunch(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideLunch(); });
+window.addEventListener('scroll', hideLunch, { passive: true });
+window.addEventListener('resize', hideLunch);
 calEl.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
 calEl.addEventListener('touchend', (e) => {
   if (touchX === null) return;
