@@ -64,25 +64,39 @@ const COLOR_HEX = {
 //                Seul, le concierge fait un créneau unique.
 //   shifts     : horaires un jour normal, [matin, soir] à deux, [créneau] seul. Ils fixent aussi
 //                l'amplitude d'ouverture contrôlée par le « ! » (début du 1er → fin du dernier).
+// swapWeekly (facultatif) : [a, b] → ces deux concierges échangent leurs bâtiments une semaine sur deux.
+//   La semaine de `since` garde la répartition écrite, la suivante est inversée, et ainsi de suite.
 // En horaires réduits (REDUCED_PERIODS, ponts…), tous les concierges du bâtiment font 9h-17h ensemble.
 const ORGANISATION = [
   { since: '2026-06-01',
     TB3: { concierges: ['Flora', 'Emilie'], shifts: ['8h-16h', '11h-19h'] },
     TB4: { concierges: ['Cédric', 'Chiara'], shifts: ['8h-16h', '11h-19h'] } },
-  // 21/12/2026, vacances de Noël : Cédric quitte TB4 et rejoint Émilie à TB3 pour prendre ses marques avant
-  // janvier ; Chiara passe seule à TB4. Ces deux semaines sont entièrement en horaires réduits (Émilie et
-  // Cédric ensemble à TB3 en 9h-17h) : les horaires ci-dessous ne jouent qu'à partir du lundi 04/01/2027.
-  // 01/01/2027 : TB3 ouvert 8h30-18h, TB4 ouvert 9h-17h. Shifts TB3 de 8 h comme avant, calés sur l'ouverture
-  // et la fermeture : 8h30-16h30 et 10h-18h. Semaine du 04/01 : Émilie du matin, Cédric du 2e shift
-  // (10h-18h), puis on inverse chaque semaine.
+  // 21/12/2026 : organisation à 3. Émilie reste toujours à TB3 (25 rue du 4 Septembre). Cédric et Chiara
+  // alternent chaque semaine : l'un rejoint Émilie à TB3, l'autre tient TB4 seul. Semaine du 21/12 : Cédric
+  // à TB3 et Chiara à TB4 ; semaine du 28/12 : l'inverse ; puis une semaine sur deux (swapWeekly).
+  // Les deux semaines de Noël sont en horaires réduits (9h-17h) : les horaires ci-dessous ne jouent qu'à
+  // partir du lundi 04/01/2027.
+  // 01/01/2027 : TB3 ouvert 8h30-18h (shifts de 8 h calés sur l'ouverture et la fermeture : 8h30-16h30 et
+  // 10h-18h), TB4 ouvert 9h-17h. À TB3, Émilie alterne matin et 2e shift chaque semaine ; avec l'alternance
+  // ci-dessus, Cédric y fait donc toujours le 2e shift (10h-18h, dès la semaine du 04/01) et Chiara
+  // toujours le matin (8h30-16h30).
   { since: '2026-12-21',
     TB3: { concierges: ['Emilie', 'Cédric'], shifts: ['8h30-16h30', '10h-18h'] },
-    TB4: { concierges: ['Chiara'], shifts: ['9h-17h'] } },
+    TB4: { concierges: ['Chiara'], shifts: ['9h-17h'] },
+    swapWeekly: ['Cédric', 'Chiara'] },
 ];
 function orgFor(dateStr) {
   let cur = ORGANISATION[0];
   for (const o of ORGANISATION) if (o.since <= dateStr) cur = o;
-  return cur;
+  if (!cur.swapWeekly) return cur;
+  // Semaines comptées depuis le lundi de `since` : les semaines impaires, les deux concierges échangent
+  const monday = parseD(cur.since);
+  monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+  if (Math.floor(daysBetween(monday, parseD(dateStr)) / 7) % 2 === 0) return cur;
+  const [a, b] = cur.swapWeekly, swap = p => (p === a ? b : p === b ? a : p);
+  return { ...cur,
+    TB3: { ...cur.TB3, concierges: cur.TB3.concierges.map(swap) },
+    TB4: { ...cur.TB4, concierges: cur.TB4.concierges.map(swap) } };
 }
 function conciergesOf(building, dateStr) { return orgFor(dateStr)[building].concierges; }
 // Bâtiment d'un concierge à une date (null pour un renfort ou une personne hors organisation)
@@ -155,7 +169,8 @@ const ABSENCES = {
     // 18/11 : journée entière, Dynah prend son shift du matin (remplacement automatique).
     // 25/11 : Chiara est du soir → elle fait 15h-19h, Cédric (8h-16h) couvre le matin.
     '2026-11-17': { type: 'CP', half: 'aprem' }, '2026-11-18': 'CP', '2026-11-25': { type: 'CP', half: 'matin' },
-    // CP jeudi 31/12 (1 jour ouvré). Cédric la remplace à TB4 en 9h-17h (voir OVERRIDES).
+    // CP jeudi 31/12 (1 jour ouvré). Cette semaine-là, elle est à TB3 avec Émilie et Cédric tient TB4
+    // (alternance, voir ORGANISATION) : horaires réduits, Émilie assure donc seule TB3 en 9h-17h.
     '2026-12-31': 'CP'
   },
   Cédric:  {
@@ -381,14 +396,9 @@ const OVERRIDES = {
       morning: { person: 'Dynah',  substituteFor: 'Cédric' },
       evening: { person: 'Cédric', substituteFor: 'Chiara' }
     }
-  },
-  // 31/12 (horaires réduits, 9h-17h) : Chiara en CP. Cédric repasse sur TB4 à sa place, plutôt que le
-  // renfort automatique (Dynah) ; Émilie assure donc seule TB3. Les deux bâtiments sont fixés, sinon
-  // Cédric resterait aussi compté sur TB3.
-  '2026-12-31': {
-    TB3: { slots: [ { person: 'Emilie' } ] },
-    TB4: { slots: [ { person: 'Cédric', substituteFor: 'Chiara' } ] }
   }
+  // (31/12 : plus d'exception. Avec l'alternance Cédric / Chiara, Cédric est à TB4 cette semaine-là ;
+  // Chiara, en CP, aurait dû être à TB3, qu'Émilie assure seule en horaires réduits.)
 };
 
 const MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
