@@ -149,16 +149,12 @@ function orgFor(dateStr) {
 // les rôles « matin » et « 10h-18h » de TB3 suivent la rotation de la semaine (voir ORGANISATION).
 // Blocage (une seule personne à TB3, donc personne pour relever TB4) : comme d'habitude, Dynah prend le
 // rôle manquant (remplace à TB3 pendant la pause, puis relève TB4), ou Charles si Dynah n'est pas libre.
-// On ne ferme jamais pendant les pauses. Chaque remplacement de pause dure 30 min de plus sur place, le
-// temps de distribuer le courrier et de faire la ronde du bâtiment (relève de TB4 : jusqu'à 15h, retour
-// à TB3 vers 15h15).
 const LUNCH = {
-  since:    '2026-12-21',
-  matin:    '11h30-12h30',   // TB3, shift du matin
-  soir:     '12h30-13h30',   // TB3, shift 10h-18h…
-  releve:   '13h30-14h30',   // …qui relève ensuite TB4 sur ce créneau
-  tb4:      '13h30-14h30',   // TB4, pendant la relève
-  courrier: 0.5              // en heures : courrier + ronde après chaque remplacement de pause
+  since:  '2026-12-21',
+  matin:  '11h30-12h30',   // TB3, shift du matin
+  soir:   '12h30-13h30',   // TB3, shift 10h-18h…
+  releve: '13h30-14h30',   // …qui relève ensuite TB4 sur ce créneau
+  tb4:    '13h30-14h30'    // TB4, pendant la relève
 };
 
 function conciergesOf(building, dateStr) { return orgFor(dateStr)[building].concierges; }

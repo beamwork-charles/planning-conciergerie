@@ -809,8 +809,6 @@ function lunchPlanText(sch, date) {
   if (sch.off || sch.date < LUNCH.since) return '';
   const span = k => LUNCH[k].replace('-', ' – ');
   const fromTo = k => { const [a, b] = LUNCH[k].split('-'); return `de ${a} à ${b}`; };
-  // Après un remplacement de pause : courrier et ronde du bâtiment, 30 min de plus sur place
-  const mail = k => `courrier et ronde jusqu'à ${fmtH(parseRange(LUNCH[k])[1] + LUNCH.courrier)}`;
   const tb4 = sch.TB4.slots && sch.TB4.slots.length === 1 ? sch.TB4.slots[0] : null;
   // Rôles de TB3 : m = shift du matin (pause la 1re), e = shift 10h-18h (pause puis relève de TB4)
   let m = null, e = null;
@@ -825,11 +823,11 @@ function lunchPlanText(sch, date) {
   if (!m || !m.person || !tb4 || !tb4.person) return '';
   const lines = ['Pauses déj', `${SN(m.person)} : ${span('matin')}`];
   if (e && e.person) {
-    lines.push(`${SN(e.person)} : ${span('soir')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}, ${mail('releve')}`);
+    lines.push(`${SN(e.person)} : ${span('soir')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`);
   } else {
-    // Blocage : une seule personne à TB3 → le renfort prend le rôle manquant (on ne ferme pas)
+    // Blocage : une seule personne à TB3 → le renfort prend le rôle manquant
     const r = freeRenfort(sch);
-    lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('matin')} (${mail('matin')}), puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')} (${mail('releve')})`
+    lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`
                  : `⚠ Pas de renfort libre pour relever TB4`);
   }
   lines.push(`${SN(tb4.person)} : ${span('tb4')}`);
