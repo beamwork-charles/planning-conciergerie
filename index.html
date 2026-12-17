@@ -567,12 +567,15 @@ function genDay(date) {
   // Réduit calculé PAR bâtiment (périodes globales communes + override ponctuel d'un seul bâtiment)
   const redTB3 = isReducedFor(date, 'TB3'), redTB4 = isReducedFor(date, 'TB4');
   const block = (building, red) => {
-    const { concierges, shifts } = org[building];
+    const { concierges, shifts, morningFirst } = org[building];
     // Réduit : tous ensemble 9h-17h. Un seul concierge : un créneau unique (ex. TB4 9h-17h en 2027).
     if (red) return { slots: concierges.map(p => mkShift('9h-17h', p)) };
     if (concierges.length === 1) return { slots: [mkShift(shifts[0], concierges[0])] };
-    const base = parity === 0 ? { morning: concierges[0], evening: concierges[1] }
-                              : { morning: concierges[1], evening: concierges[0] };
+    // Qui fait le matin : la rotation du bâtiment si orgFor l'a calculée (morningFirst), sinon la parité
+    // hebdomadaire (concierges[0] du matin en semaine de parité 0)
+    const first = morningFirst ?? (parity === 0);
+    const base = first ? { morning: concierges[0], evening: concierges[1] }
+                       : { morning: concierges[1], evening: concierges[0] };
     // Arrangements durables par jour de semaine (voir FIXED_WEEKDAY_SHIFTS) : écrasent l'alternance
     const arr = FIXED_WEEKDAY_SHIFTS[building];
     if (arr && dateStr >= arr.since && (!arr.until || dateStr <= arr.until) && arr.days[dow]) Object.assign(base, arr.days[dow]);
