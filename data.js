@@ -66,8 +66,10 @@ const COLOR_HEX = {
 //                l'amplitude d'ouverture contrôlée par le « ! » (début du 1er → fin du dernier).
 // swapWeekly (facultatif) : [a, b] → ces deux concierges échangent leurs bâtiments une semaine sur deux.
 //   La semaine de `since` garde la répartition écrite, la suivante est inversée, et ainsi de suite.
-// rotation (facultatif, par bâtiment) : { anchor, weeks } → le matin / soir s'échange toutes les `weeks`
-//   semaines au lieu de chaque semaine ; la semaine de `anchor`, concierges[0] fait le matin.
+// rotation (facultatif, par bâtiment) : { anchor } → à partir de la semaine de `anchor`, la personne qui
+//   rejoint concierges[0] change de shift à chacun de ses passages dans le bâtiment : 2e shift la 1re fois,
+//   matin la suivante, etc. Seules comptent les semaines « normales » (au moins un jour travaillé hors
+//   horaires réduits) ; concierges[0] prend l'autre shift. Sur une même semaine, chacun garde son shift.
 // En horaires réduits (REDUCED_PERIODS, ponts…), tous les concierges du bâtiment font 9h-17h ensemble.
 const ORGANISATION = [
   { since: '2026-06-01',
@@ -79,38 +81,64 @@ const ORGANISATION = [
   // Les deux semaines de Noël sont en horaires réduits (9h-17h) : les horaires ci-dessous ne jouent qu'à
   // partir du lundi 04/01/2027.
   // 01/01/2027 : TB3 ouvert 8h30-18h (shifts de 8 h calés sur l'ouverture et la fermeture : 8h30-16h30 et
-  // 10h-18h), TB4 ouvert 9h-17h. À TB3, le matin / 2e shift tourne toutes les 2 semaines (rotation) pour
-  // que Cédric et Chiara fassent tour à tour les deux shifts : 04/01 Émilie matin + Cédric 10h-18h,
-  // 11/01 Émilie matin + Chiara 10h-18h, 18/01 Cédric matin + Émilie 10h-18h, 25/01 Chiara matin +
-  // Émilie 10h-18h, puis on recommence.
+  // 10h-18h), TB4 ouvert 9h-17h. À TB3 (rotation), Cédric et Chiara changent de shift à chacun de leurs
+  // passages, hors semaines de vacances en 9h-17h : 04/01 Émilie matin + Cédric 10h-18h, 11/01 Émilie
+  // matin + Chiara 10h-18h, 18/01 Cédric matin + Émilie 10h-18h, 25/01 Chiara matin + Émilie 10h-18h…
+  // Une semaine donnée, chacun garde le même bâtiment et le même horaire.
   { since: '2026-12-21',
-    TB3: { concierges: ['Emilie', 'Cédric'], shifts: ['8h30-16h30', '10h-18h'], rotation: { anchor: '2027-01-04', weeks: 2 } },
+    TB3: { concierges: ['Emilie', 'Cédric'], shifts: ['8h30-16h30', '10h-18h'], rotation: { anchor: '2027-01-04' } },
     TB4: { concierges: ['Chiara'], shifts: ['9h-17h'] },
     swapWeekly: ['Cédric', 'Chiara'] },
 ];
+// Lundi de la semaine d'une date 'AAAA-MM-JJ'
+function mondayOf(dateStr) {
+  const d = parseD(dateStr);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d;
+}
 // Nombre de semaines entières entre le lundi de la semaine de `fromStr` et `dateStr` (négatif avant)
 function weeksSince(fromStr, dateStr) {
-  const monday = parseD(fromStr);
-  monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-  return Math.floor(daysBetween(monday, parseD(dateStr)) / 7);
+  return Math.floor(daysBetween(mondayOf(fromStr), parseD(dateStr)) / 7);
 }
-function orgFor(dateStr) {
+// Qui est dans quel bâtiment cette semaine-là (entrée d'ORGANISATION + échange swapWeekly)
+function orgAssignment(dateStr) {
   let cur = ORGANISATION[0];
   for (const o of ORGANISATION) if (o.since <= dateStr) cur = o;
-  let org = cur;
   // swapWeekly : les semaines impaires depuis `since`, les deux concierges échangent leurs bâtiments
-  if (cur.swapWeekly && weeksSince(cur.since, dateStr) % 2 !== 0) {
-    const [a, b] = cur.swapWeekly, swap = p => (p === a ? b : p === b ? a : p);
-    org = { ...cur,
-      TB3: { ...cur.TB3, concierges: cur.TB3.concierges.map(swap) },
-      TB4: { ...cur.TB4, concierges: cur.TB4.concierges.map(swap) } };
+  if (!cur.swapWeekly || weeksSince(cur.since, dateStr) % 2 === 0) return cur;
+  const [a, b] = cur.swapWeekly, swap = p => (p === a ? b : p === b ? a : p);
+  return { ...cur,
+    TB3: { ...cur.TB3, concierges: cur.TB3.concierges.map(swap) },
+    TB4: { ...cur.TB4, concierges: cur.TB4.concierges.map(swap) } };
+}
+// Semaine « normale » pour un bâtiment : au moins un jour travaillé hors horaires réduits
+function isNormalWeek(monday, building) {
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(monday); d.setDate(d.getDate() + i);
+    if (isWorkday(d) && !isReducedFor(d, building)) return true;
   }
-  // rotation : concierges[0] du matin pendant `weeks` semaines à partir de `anchor`, puis l'inverse
+  return false;
+}
+// rotation : nombre de passages précédents (semaines normales depuis `anchor`) de la personne qui rejoint
+// concierges[0] cette semaine. Pair → 2e shift (concierges[0] du matin), impair → matin. Mis en cache par
+// semaine, car orgFor est appelé pour chaque jour affiché.
+const ROTATION_CACHE = {};
+function rotationMorningFirst(building, r, dateStr) {
+  const monday = mondayOf(dateStr), key = `${building}|${r.anchor}|${fmt(monday)}`;
+  if (key in ROTATION_CACHE) return ROTATION_CACHE[key];
+  const guest = orgAssignment(fmt(monday))[building].concierges[1];
+  let passages = 0;
+  for (const m = mondayOf(r.anchor); m < monday; m.setDate(m.getDate() + 7)) {
+    if (orgAssignment(fmt(m))[building].concierges[1] === guest && isNormalWeek(m, building)) passages++;
+  }
+  return (ROTATION_CACHE[key] = passages % 2 === 0);
+}
+function orgFor(dateStr) {
+  let org = orgAssignment(dateStr);
   for (const b of ['TB3', 'TB4']) {
     const r = org[b].rotation;
-    if (!r) continue;
-    const period = Math.floor(weeksSince(r.anchor, dateStr) / r.weeks);
-    org = { ...org, [b]: { ...org[b], morningFirst: ((period % 2) + 2) % 2 === 0 } };
+    if (!r || org[b].concierges.length < 2) continue;
+    org = { ...org, [b]: { ...org[b], morningFirst: rotationMorningFirst(b, r, dateStr) } };
   }
   return org;
 }
