@@ -335,8 +335,8 @@ const OPENING_BALANCE = {
 // Le total du mois apparaît dans la colonne « H. supp mois » du pointage RH (en rouge si négatif).
 const EXTRA_HOURS = {
   '2026-06-24': [ { person: 'Emilie', label: '19h–22h', hours: 3 } ],
-  // Cédric finit à 16h au lieu de 19h : 3 h dues, à rattraper. Quand il les aura faites,
-  // ajouter une entrée positive à la date du rattrapage pour solder le compteur.
+  // Cédric finit à 16h au lieu de 19h : 3 h dues, reprises dans « Heures à rattraper » (rh.html). Quand il
+  // les aura faites, ajouter le rattrapage dans HOURS_OFF (rh.html), à sa date.
   '2026-09-25': [ { person: 'Cédric', label: 'fin à 16h au lieu de 19h', hours: -3 } ]
 };
 

@@ -55,6 +55,13 @@
   table.counters td.num { font-weight: 800; }
   table.counters td.greyed { background: repeating-linear-gradient(135deg, #f1f5f9 0 5px, #e9eef4 5px 10px); color: #cbd5e1; }
 
+  /* ===== Heures à rattraper (suivi interne, hors feuille imprimable) ===== */
+  .off-card { margin-top: 18px; padding: 16px 20px; border-radius: 16px; background: #fff; border: 1px dashed #cbd5e1; }
+  .off-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 14px; font-weight: 800; color: #0f172a; }
+  .off-badge { padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 10.5px; font-weight: 700; }
+  .off-card table { margin-top: 10px; }
+  table.counters td.off-detail { text-align: left; font-size: 11.5px; color: #475569; line-height: 1.5; }
+
   .legend-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; }
   .legend-box { width: 22px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; border: 1px solid rgba(0,0,0,.06); }
 
@@ -175,6 +182,13 @@
     </div>
   </div>
 
+  <!-- Heures à rattraper : suivi interne, ni imprimé ni exporté en PDF -->
+  <section class="off-card no-print" aria-labelledby="off-title">
+    <div class="off-title"><span id="off-title">↩ Heures à rattraper</span>
+      <span class="off-badge">Suivi interne · absent du planning et du PDF</span></div>
+    <div style="overflow-x:auto;"><table class="counters" id="off-table"></table></div>
+  </section>
+
   <footer class="mt-6 text-center text-xs text-slate-400 no-print">
     Données partagées avec le planning · Pour modifier les pointages, voir avec l'admin (data.js).
   </footer>
@@ -237,6 +251,41 @@ function sumExtra(person, month) {
   return h;
 }
 
+// ----- Heures à rattraper (suivi interne, « en off ») -----
+// Saisies ICI et pas dans data.js : data.js est partagé avec le planning, que voit l'équipe. Le bloc n'est
+// ni imprimé ni exporté en PDF (la feuille peut partir à la paie). Cumul toutes dates, sans remise à zéro.
+//   due  : heures dues, écart avec l'horaire prévu ce jour-là (arrivée 12h au lieu de 9h → 3)
+//   done : heures rattrapées, à la date du rattrapage (1h30 → 1.5)
+// Les heures dues déjà saisies dans EXTRA_HOURS (négatives, visibles au planning) sont reprises d'office.
+const HOURS_OFF = [
+  { person: 'Emilie', date: '2026-12-21', label: 'arrivée à 12h au lieu de 9h', due: 3 },
+];
+function hoursOff(person) {
+  const list = HOURS_OFF.filter(e => e.person === person);
+  for (const ds in EXTRA_HOURS) for (const e of EXTRA_HOURS[ds]) {
+    if (e.person === person && e.hours < 0) list.push({ person, date: ds, label: e.label, due: -e.hours });
+  }
+  list.sort((a, b) => a.date.localeCompare(b.date));
+  const sum = k => list.reduce((n, e) => n + (e[k] || 0), 0);
+  return { list, due: sum('due'), done: sum('done'), left: sum('due') - sum('done') };
+}
+function renderHoursOff() {
+  // Sous contrat aujourd'hui, hors forfait jours (Charles n'a pas d'horaire à rattraper)
+  const people = PEOPLE.filter(p => isEmployed(p, todayStr) && !FORFAIT_DAYS[p]);
+  let html = '<thead><tr><th class="name" style="text-align:left">Collaborateur</th><th>Dues</th><th>Rattrapées</th><th>Reste à faire</th><th style="text-align:left">Détail</th></tr></thead><tbody>';
+  for (const p of people) {
+    const h = hoursOff(p);
+    const left = h.left > 0.001 ? `<span style="color:#dc2626">${fmtH(h.left)}</span>`
+               : h.left < -0.001 ? `<span style="color:#166534">${fmtH(-h.left)} d'avance</span>`
+               : '<span style="color:#94a3b8">—</span>';
+    const detail = h.list.map(e => `<div>${fmtFR(e.date)} · ${e.label} · <b>${e.done ? '−' + fmtH(e.done) : '+' + fmtH(e.due)}</b></div>`).join('') || '—';
+    html += `<tr><td class="name" style="--c:${COLOR_HEX[COLLABORATORS[p].color]}">${COLLABORATORS[p].shortName}</td>`
+      + `<td class="num">${h.due ? fmtH(h.due) : '—'}</td><td class="num">${h.done ? fmtH(h.done) : '—'}</td>`
+      + `<td class="num">${left}</td><td class="off-detail">${detail}</td></tr>`;
+  }
+  document.getElementById('off-table').innerHTML = html + '</tbody>';
+}
+
 // ----- Rendu -----
 function render() {
   document.getElementById('period-label').textContent = `${MONTHS_FR[currentMonth]} ${currentYear}`;
@@ -246,6 +295,7 @@ function render() {
   renderTable();
   renderCounters();
   renderLegend();
+  renderHoursOff();
 }
 
 // ----- Alertes : congés à poser avant échéance (basées sur la date du jour) -----
