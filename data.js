@@ -251,7 +251,10 @@ const ABSENCES = {
     '2026-10-13': 'CP',
     // CP jeudi 19 et vendredi 20/11 (2 jours ouvrés). Aucun remplacement : les quatre concierges
     // sont présents, Charles reste seul renfort ces deux jours.
-    '2026-11-19': 'CP', '2026-11-20': 'CP'
+    '2026-11-19': 'CP', '2026-11-20': 'CP',
+    // Arrêt maladie mardi 22/12 (1 jour, non décompté des CP). Les trois concierges sont présents, aucun
+    // remplacement nécessaire : Charles est seul renfort ce jour-là.
+    '2026-12-22': 'AM'
   },
   Charles: {
     // H1 : congés payés
