@@ -204,6 +204,9 @@ const ABSENCES = {
     '2026-09-16': 'AM',
     // Arrêt maladie jeudi 15/10 (1 jour). Dynah la remplace sur le soir (remplacement automatique).
     '2026-10-15': 'AM',
+    // CP mardi 29 → jeudi 31/12 (3 jours ouvrés, horaires réduits). 29 et 30/12 : Chiara seule à TB3. 31/12 :
+    // Chiara est en CP aussi → Dynah tient TB3 (remplacement automatique), Cédric est à TB4.
+    '2026-12-29': 'CP', '2026-12-30': 'CP', '2026-12-31': 'CP',
     // CP 18/04 -> 02/05/2027, valide le 01/09/2026 : 15 jours calendaires, 10 ouvres.
     // Week-ends 24-25/04 et 01-02/05 exclus (le 01/05, Fete du Travail, tombe un samedi).
     '2027-04-19': 'CP', '2027-04-20': 'CP', '2027-04-21': 'CP', '2027-04-22': 'CP', '2027-04-23': 'CP',
@@ -229,7 +232,7 @@ const ABSENCES = {
     // 25/11 : Chiara est du soir → elle fait 15h-19h, Cédric (8h-16h) couvre le matin.
     '2026-11-17': { type: 'CP', half: 'aprem' }, '2026-11-18': 'CP', '2026-11-25': { type: 'CP', half: 'matin' },
     // CP jeudi 31/12 (1 jour ouvré). Cette semaine-là, elle est à TB3 avec Émilie et Cédric tient TB4
-    // (alternance, voir ORGANISATION) : horaires réduits, Émilie assure donc seule TB3 en 9h-17h.
+    // (alternance, voir ORGANISATION). Émilie étant en CP aussi, Dynah tient TB3 en 9h-17h.
     '2026-12-31': 'CP'
   },
   Cédric:  {
@@ -460,7 +463,7 @@ const OVERRIDES = {
     }
   }
   // (31/12 : plus d'exception. Avec l'alternance Cédric / Chiara, Cédric est à TB4 cette semaine-là ;
-  // Chiara, en CP, aurait dû être à TB3, qu'Émilie assure seule en horaires réduits.)
+  // Chiara et Émilie, toutes deux en CP, auraient dû être à TB3 : Dynah les y remplace.)
 };
 
 const MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
