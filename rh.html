@@ -259,6 +259,8 @@ function sumExtra(person, month) {
 // Les heures dues déjà saisies dans EXTRA_HOURS (négatives, visibles au planning) sont reprises d'office.
 const HOURS_OFF = [
   { person: 'Emilie', date: '2026-12-21', label: 'arrivée à 12h au lieu de 9h', due: 3 },
+  // Solde les 3 h du 25/09 (EXTRA_HOURS). Datée du jour du signalement : date réelle du rattrapage inconnue.
+  { person: 'Cédric', date: '2026-12-29', label: 'déjà rattrapées (date exacte non notée)', done: 3 },
 ];
 function hoursOff(person) {
   const list = HOURS_OFF.filter(e => e.person === person);
