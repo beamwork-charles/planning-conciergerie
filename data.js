@@ -143,20 +143,42 @@ function orgFor(dateStr) {
   return org;
 }
 // ===== Pauses déjeuner (organisation à 3, à partir du 21/12/2026) =====
-// Pauses décalées d'1 h pour qu'aucun bâtiment ne reste vide. Règle : la personne de TB3 partie en pause LA
-// PREMIÈRE (shift du matin) relève TB4 pendant la pause de son concierge, puis revient à TB3 vers 14h45. Elle
-// ne quitte TB3 qu'à 13h30, au retour de pause de sa collègue du 10h-18h. Affiché jour par jour dans
-// l'infobulle « i » du planning, avec les noms du jour (remplaçants compris). En horaires réduits (9h-17h),
-// les rôles « matin » et « 10h-18h » de TB3 suivent la rotation de la semaine (voir ORGANISATION).
+// Pauses décalées d'1 h pour qu'aucun bâtiment ne reste vide. Règle : à TB3, la personne partie en pause LA
+// PREMIÈRE relève TB4 pendant la pause de son concierge, puis revient à TB3 vers 14h45. Elle ne quitte TB3
+// qu'à 13h30, au retour de pause de sa collègue. Qui part en premier : voir lunchFirst. Affiché jour par
+// jour dans l'infobulle « i » du planning, avec les noms du jour (remplaçants compris).
 // Blocage (une seule personne à TB3, donc personne pour relever TB4) : comme d'habitude, Dynah prend le
 // rôle manquant (remplace à TB3 pendant la pause, puis relève TB4), ou Charles si Dynah n'est pas libre.
 const LUNCH = {
-  since:  '2026-12-21',
-  matin:  '11h30-12h30',   // TB3, shift du matin…
-  soir:   '12h30-13h30',   // TB3, shift 10h-18h
-  releve: '13h30-14h30',   // …le shift du matin relève TB4 sur ce créneau
-  tb4:    '13h30-14h30'    // TB4, pendant la relève
+  since:    '2026-12-21',
+  equity:   '2027-01-04',    // début du partage équitable des relèves (semaines d'avant : shift du matin)
+  premier:  '11h30-12h30',   // TB3, 1re pause…
+  second:   '12h30-13h30',   // TB3, 2e pause
+  releve:   '13h30-14h30',   // …la 1re personne relève TB4 sur ce créneau
+  tb4:      '13h30-14h30'    // TB4, pendant la relève
 };
+// Qui part en pause en premier à TB3 cette semaine-là, et assure donc la relève de TB4 toute la semaine.
+// Émilie étant toujours à TB3 (Cédric et Chiara une semaine sur deux), suivre simplement le shift du matin
+// lui donnait nettement plus de relèves. Par défaut c'est le matin (la personne arrivée à 10h évite ainsi de
+// déjeuner à 11h30), SAUF si cette personne a déjà fait la relève la semaine précédente ou en a fait plus que
+// sa collègue depuis `equity`. Résultat 2027 : 18 / 17 / 17 semaines, jamais deux de suite.
+// Compté en semaines prévues, sans tenir compte des absences : poser un congé ne change pas la suite du tour.
+const LUNCH_FIRST_CACHE = {};
+function lunchFirst(dateStr) {
+  const key = fmt(mondayOf(dateStr));
+  if (key in LUNCH_FIRST_CACHE) return LUNCH_FIRST_CACHE[key];
+  const count = {};
+  let prev = null, first = null;
+  const end = parseD(key), start = mondayOf(LUNCH.equity);
+  for (const m = end < start ? new Date(end) : start; m <= end; m.setDate(m.getDate() + 7)) {
+    const { concierges: [a, b], morningFirst } = orgFor(fmt(m)).TB3;
+    const matin = morningFirst ?? (getWeekParity(m) === 0) ? a : b, autre = matin === a ? b : a;
+    first = autre && (matin === prev || (count[matin] || 0) > (count[autre] || 0)) ? autre : matin;
+    count[first] = (count[first] || 0) + 1;
+    prev = LUNCH_FIRST_CACHE[fmt(m)] = first;
+  }
+  return first;
+}
 
 function conciergesOf(building, dateStr) { return orgFor(dateStr)[building].concierges; }
 // Bâtiment d'un concierge à une date (null pour un renfort ou une personne hors organisation)

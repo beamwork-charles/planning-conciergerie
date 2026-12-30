@@ -805,31 +805,25 @@ function freeRenfort(sch) {
   }
   return ['Dynah', 'Charles'].find(p => !isAbsent(p, sch.date) && !busy.has(p)) || null;
 }
-function lunchPlanText(sch, date) {
+function lunchPlanText(sch) {
   if (sch.off || sch.date < LUNCH.since) return '';
   const span = k => LUNCH[k].replace('-', ' – ');
   const fromTo = k => { const [a, b] = LUNCH[k].split('-'); return `de ${a} à ${b}`; };
   const tb4 = sch.TB4.slots && sch.TB4.slots.length === 1 ? sch.TB4.slots[0] : null;
-  // Rôles de TB3 : m = shift du matin (pause en premier, puis relève de TB4), e = shift 10h-18h
-  let m = null, e = null;
-  if (!sch.TB3.slots) { m = sch.TB3.morning; e = sch.TB3.evening; }
-  else if (sch.TB3.slots.length === 2) {
-    // Horaires réduits : rôles selon la rotation de la semaine
-    const org = orgFor(sch.date), first = org.TB3.morningFirst ?? (getWeekParity(date) === 0);
-    const matin = first ? org.TB3.concierges[0] : org.TB3.concierges[1];
-    const [a, b] = sch.TB3.slots;
-    [m, e] = (b.person === matin || b.substituteFor === matin) ? [b, a] : [a, b];
-  } else if (sch.TB3.slots.length === 1) m = sch.TB3.slots[0];
-  if (!m || !m.person || !tb4 || !tb4.person) return '';
+  // Rôles de TB3 : m = 1re pause, puis relève de TB4 (tour équitable, voir lunchFirst) ; e = 2e pause
+  const duo = (sch.TB3.slots || [sch.TB3.morning, sch.TB3.evening]).filter(s => s && s.person);
+  const first = lunchFirst(sch.date), isFirst = s => s.person === first || s.substituteFor === first;
+  const [m, e] = duo.length === 2 && isFirst(duo[1]) ? [duo[1], duo[0]] : duo;
+  if (!m || duo.length > 2 || !tb4 || !tb4.person) return '';
   const lines = ['Pauses déj'];
-  if (e && e.person) {
-    lines.push(`${SN(m.person)} : ${span('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`,
-               `${SN(e.person)} : ${span('soir')}`);
+  if (e) {
+    lines.push(`${SN(m.person)} : ${span('premier')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`,
+               `${SN(e.person)} : ${span('second')}`);
   } else {
-    lines.push(`${SN(m.person)} : ${span('matin')}`);
+    lines.push(`${SN(m.person)} : ${span('premier')}`);
     // Blocage : une seule personne à TB3 → le renfort prend le rôle manquant
     const r = freeRenfort(sch);
-    lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`
+    lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('premier')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`
                  : `⚠ Pas de renfort libre pour relever TB4`);
   }
   lines.push(`${SN(tb4.person)} : ${span('tb4')}`);
@@ -1008,7 +1002,7 @@ function renderDayCell(date, isCurrent, isToday) {
   if (isToday) html += `<span class="pill pill-today">Aujourd'hui</span>`;
   if (sch.reduced && !sch.isWeekend && !sch.holiday) html += `<span class="pill pill-reduced">9h–17h</span>`;
   if (sch.holiday) html += `<span class="pill pill-holiday">Férié</span>`;
-  const lunch = lunchPlanText(sch, date);
+  const lunch = lunchPlanText(sch);
   if (lunch) html += `<button type="button" class="lunch-i" data-tip="${escAttr(lunch)}" aria-label="Pauses déjeuner du jour">i</button>`;
   html += `</div></div>`;
 
