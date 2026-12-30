@@ -810,7 +810,7 @@ function lunchPlanText(sch, date) {
   const span = k => LUNCH[k].replace('-', ' – ');
   const fromTo = k => { const [a, b] = LUNCH[k].split('-'); return `de ${a} à ${b}`; };
   const tb4 = sch.TB4.slots && sch.TB4.slots.length === 1 ? sch.TB4.slots[0] : null;
-  // Rôles de TB3 : m = shift du matin (pause la 1re), e = shift 10h-18h (pause puis relève de TB4)
+  // Rôles de TB3 : m = shift du matin (pause en premier, puis relève de TB4), e = shift 10h-18h
   let m = null, e = null;
   if (!sch.TB3.slots) { m = sch.TB3.morning; e = sch.TB3.evening; }
   else if (sch.TB3.slots.length === 2) {
@@ -821,10 +821,12 @@ function lunchPlanText(sch, date) {
     [m, e] = (b.person === matin || b.substituteFor === matin) ? [b, a] : [a, b];
   } else if (sch.TB3.slots.length === 1) m = sch.TB3.slots[0];
   if (!m || !m.person || !tb4 || !tb4.person) return '';
-  const lines = ['Pauses déj', `${SN(m.person)} : ${span('matin')}`];
+  const lines = ['Pauses déj'];
   if (e && e.person) {
-    lines.push(`${SN(e.person)} : ${span('soir')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`);
+    lines.push(`${SN(m.person)} : ${span('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`,
+               `${SN(e.person)} : ${span('soir')}`);
   } else {
+    lines.push(`${SN(m.person)} : ${span('matin')}`);
     // Blocage : une seule personne à TB3 → le renfort prend le rôle manquant
     const r = freeRenfort(sch);
     lines.push(r ? `${SN(r)} : remplace ${SN(m.person)} à TB3 ${fromTo('matin')}, puis relève ${SN(tb4.person)} à TB4 ${fromTo('releve')}`
